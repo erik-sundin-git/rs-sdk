@@ -1,3 +1,9 @@
 [mcp_servers.rs-agent]
 command = "bun"
 args = ["run", "mcp/server.ts"]
+
+[mcp_servers.rs-agent.tools.execute_code]
+approval_mode = "approve"
+
+[mcp_servers.rs-agent.tools.get_market]
+approval_mode = "approve"
