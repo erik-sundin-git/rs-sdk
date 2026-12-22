@@ -34,3 +34,13 @@ NPC='^hetty$' CHOICES="I am in search of a quest||Yes help me" nix develop -c bu
 | `ernest-maze.ts` | Ernest the Chicken: bookcase, basement lever maze, oil can |
 | `sheep-herder-herd.ts` | Sheep Herder: BFS push-routing of one sheep to the pen gate (`SHEEP_RE`, `SEEK`). Unreliable: sheep walk home when pushes lag |
 | `sheep-herder-dispose.ts` | Poison the penned sheep and burn its bones |
+
+## playtime.ts — in-game time tracker
+
+Polls the gateway status (no game connection) and accumulates logged-in time into `bots/<bot>/playtime.json`.
+
+```bash
+nohup bun bots/shared/playtime.ts <bot> > bots/<bot>/playtime.log 2>&1 &   # start, leave running
+bun bots/shared/playtime.ts <bot> --report                              # totals + splits
+bun bots/shared/playtime.ts <bot> --split "melee BiS"                   # record a split
+```
