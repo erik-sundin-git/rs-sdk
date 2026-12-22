@@ -48,7 +48,7 @@ const isIdle = animation === -1;
 | -------------------- | ------------ | -------------------------------------------------- |
 | SE Varrock mine      | (3285, 3365) | Copper, tin, iron                                  |
 | Al Kharid mine       | (3295, 3287) | Iron, coal, gold, silver, mithril, tin. Scorpions! |
-| Lumbridge Swamp mine | -            |                                                    |
+| Lumbridge Swamp mine (west) | (3240, 3163) | Coal, mithril x5, adamantite x2 (no copper/tin). Stand-in point (3229,3148) is a house. |
 
 **Getting to Al Kharid mine from Lumbridge:** Pay 10gp toll at gate (3268, 3227), walk NE. Dialog sequence: continue → continue → "Yes, ok." (index 3) → continue.
 
