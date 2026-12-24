@@ -1,0 +1,14 @@
+{
+  "runId": "CDN4GNThA-bis1",
+  "bot": "CDN4GNThA",
+  "category": "bis",
+  "tickMs": 400,
+  "startCharged": 0,
+  "recorderStarted": "2026-12-23T23:09:08.891Z",
+  "notes": "BiS run 1. Account created at run start, so charged ticks = in-game time. Recorder started 2026-12-24 00:09 local, mid-run; items owned then are marked <= (upper bound). Seg 0 anchored by a deliberate relog.",
+  "deathsBefore": 7,
+  "accountCreated": "2026-12-22T00:57:38+01:00",
+  "kind": "research",
+  "kindNote": "Run 1 is a research run: assisted by the lead, rules changed mid-run, exploratory. Kept for comparison; the record to beat is the fastest run of any kind.",
+  "activityTaggingFrom": "2026-12-24T23:13Z"
+}
