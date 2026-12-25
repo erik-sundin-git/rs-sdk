@@ -273,5 +273,32 @@ describe('render layouts', () => {
     const col = renderView(mk(), 60, 45, true).join('\n');
     expect(col).toMatch(/\x1b\[31m\x1b\[1m\d+h\d+m ago/); // > 10 h since last new item: bold red
   });
+  test('unattended line + auto-logout status/feed fit 60/80/190 columns', () => {
+    const r = makeRun('al', { 'melee:abyssal_whip': 5 }, [
+      { seg: 0, tick: 100, type: 'snapshot', xp: {} },
+      { seg: 0, tick: 200, type: 'snapshot', xp: {}, unattended: 50 },
+      { seg: 0, tick: 300, type: 'label', text: 'auto-logout (idle 12m)' },
+    ]);
+    const L = { ...live, unattendedTicks: 9000 };
+    const h0 = { ...health, statusInGame: false, online: false, offlineSince: 0 };
+    const v = mk({ runs: [r], cur: r, live: L, health: h0, autologout: true });
+    expect(v.unattended).toEqual({ ticks: 9000, partial: true });
+    expect(v.status!.loggedOutAuto).toBe(true);
+    expect(v.feed.find(e => e.kind === 'autologout')!.text).toBe('auto-logout (idle 12m)');
+    for (const [w, hh] of [[60, 45], [80, 24], [190, 45]] as const) {
+      const lines = renderView(v, w, hh, true);
+      expect(lines.length).toBeLessThanOrEqual(hh);
+      for (const l of lines) expect(visLen(l)).toBeLessThanOrEqual(w);
+      const t = renderView(v, w, 9999, false).join('\n');
+      expect(t).toContain('unattended 1h00m'); expect(t).toContain('since recorder v3');
+      expect(t).toContain('adjusted ' + clock(506000 - 9000));
+      expect(t).toContain('logged out (auto)'); expect(t).toContain('autologout on');
+    }
+    // in game: no "logged out"; watchdog dead shows "off"; full v3 run has no "since" label
+    const r2 = makeRun('v3', {}, [{ seg: 0, tick: 100, type: 'snapshot', unattended: 0 }]);
+    const v2 = mk({ runs: [r2], cur: r2, live: { ...live, unattendedTicks: 0 }, autologout: false });
+    const t2 = renderView(v2, 80, 9999, false).join('\n');
+    expect(t2).not.toContain('logged out (auto)'); expect(t2).toContain('autologout off'); expect(t2).not.toContain('since recorder v3');
+  });
   test('clock format', () => { expect(clock(9001, true)).toBe('1:00:00.4'); expect(clock(null)).toBe('-'); });
 });

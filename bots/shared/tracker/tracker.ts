@@ -87,7 +87,7 @@ function view(now: number, smooth: boolean): View {
   return buildViewModel({
     runs, cur: run, comparison, itemMode, scroll, help, live: L, health: h, now,
     nowTicks: cur.ticks, nowExact: cur.exact, seg: cur.seg, stale: clk.stale(now),
-    hiscore: src.hiscore, stateMessages: src.stateSample?.gameMessages ?? null, prevActivity,
+    hiscore: src.hiscore, stateMessages: src.stateSample?.gameMessages ?? null, prevActivity, autologout: src.autologoutAlive(),
   });
 }
 

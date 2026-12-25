@@ -75,6 +75,8 @@ export class LiveSource {
     const m = statSync(p).mtimeMs; if (m === this.liveMtime) return false;
     try { this.live = JSON.parse(readFileSync(p, 'utf-8')); this.liveMtime = m; return true; } catch { return false; } // partial write: retry next time
   }
+  /** bots/shared/autologout.ts watchdog: alive if <runDir>/autologout.pid names a live process; null if never started. */
+  autologoutAlive(): boolean | null { try { const n = Number(readFileSync(join(this.runDir, 'autologout.pid'), 'utf-8').trim()); return n > 0 ? pidAlive(n) : false; } catch { return null; } }
   recorderPid(): number | null { try { const n = Number(readFileSync(join(this.runDir, 'runlog.pid'), 'utf-8').trim()); return n > 0 ? n : null; } catch { return null; } }
 
   private async get(path: string) { try { const r = await fetch(this.host + path, { signal: AbortSignal.timeout(8000) }); return r.ok ? await r.json() : null; } catch { return null; } }

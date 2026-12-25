@@ -3,7 +3,7 @@ import type { Run } from '../runcore';
 import {
   resolveComparison, splitRows, orderRows, bestPossible, bestRemaining, projected, eventFeed, gameMessagesOnly,
   totalTime, STYLE_SPLITS, STYLES, TARGETS, holdStates, missingNow, completeNow, sharedWith, styleProgress,
-  lastNewItem, nextTargets, latestXp, activityNow, latestSnapshotActivity, deathCount, keyOf, type Comparison,
+  lastNewItem, nextTargets, latestLabel, unattended, latestXp, activityNow, latestSnapshotActivity, deathCount, keyOf, type Comparison,
 } from './model';
 import type { Health, HiscoreRow } from './live';
 import type { View, ItemLine } from './render';
@@ -14,6 +14,7 @@ export type ViewInput = {
   live: any | null; health: Health | null; now: number;
   nowTicks: number | null; nowExact: boolean; seg: number | null; stale: boolean;
   hiscore: HiscoreRow | null; stateMessages: any[] | null; prevActivity: Record<string, number> | null;
+  autologout?: boolean | null;
 };
 
 const ago = (ms: number) => { const s = Math.round(ms / 1000); return s < 90 ? `${s}s` : s < 5400 ? `${Math.round(s / 60)}m` : `${(s / 3600).toFixed(1)}h`; };
@@ -73,6 +74,7 @@ export function buildView(x: ViewInput): View {
     food: L.inv?.food ?? null, free: L.inv?.free ?? null, coins: L.inv?.coins ?? null, bank: L.bank?.coins ?? null,
     area: areaName(L.pos), script: L.script ? String(L.script).split(' ; ')[0].replace(/^(\S*\/)?([^/\s]+\.ts)\b.*$/, '$2') : null,
     activity: activityNow(x.prevActivity ?? latestSnapshotActivity(run), L.activityTicks), idleSec: L.idleSec ?? null,
+    loggedOutAuto: h?.statusInGame === false && /^auto-logout/i.test(latestLabel(run) ?? ''), autologout: x.autologout ?? null,
   } : null;
 
   const recent = h?.usingStateFallback && x.stateMessages ? gameMessagesOnly(x.stateMessages) : gameMessagesOnly(L?.recentMessages);
@@ -83,7 +85,7 @@ export function buildView(x: ViewInput): View {
     title: run.name, kind: run.meta.kind ?? '', cmpLabel: cmp?.label ?? null, hasCmp: !!cmp,
     styles, total: { row: totalRow, held: heldN, ever: everN, n, lost: lostN, complete: completeNow(hold) && !!total },
     items, checklist, itemMode: x.itemMode, scroll: x.scroll,
-    now: { ticks: x.nowTicks, est: !x.nowExact, state, note },
+    now: { ticks: x.nowTicks, est: !x.nowExact, state, note }, unattended: unattended(run, L),
     bestPossible: bestPossible(runs), bestRemaining: bestRemaining(runs, run, x.nowTicks), projected: projected(sRows, cmp?.time('total') ?? null), cmpTotal: cmp?.time('total') ?? null,
     official, next, status, activity: Object.entries((L?.activityTicks ?? latestSnapshotActivity(run) ?? {}) as Record<string, number>).map(([k, t]) => [k.replace(/^money:/, ''), t] as [string, number]).sort((a, b) => b[1] - a[1]),
     feed: eventFeed(run), deaths: { total: d.total, before: d.before }, recent, badges,

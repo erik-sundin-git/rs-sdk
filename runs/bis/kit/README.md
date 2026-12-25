@@ -22,6 +22,12 @@ A game client must be attached (lite runner or browser). Route and context: `../
 | totav2.ts, tavkey.ts, tavdeep2.ts | Taverley dungeon via Camelot; dusty key (jailer -> Velrak); deep gate | WX, WZ, STAGE |
 | todwarf.ts, tofrem.ts, vol.ts | travel: Dwarven mine; Fremennik slayer cave (GE buys); Karamja volcano | |
 | amulet.ts | Amulet of strength chain (ruby, wool, gold, mould, furnace, enchant) | |
+| brim1.ts | STAGE=varrock (rune axe, sharks) / ardy (Ardougne tele, Barnaby, walk to WX,WZ default Saniboch) | STAGE, WX, WZ |
+| brim2.ts | pay Saniboch 875 + enter Brimhaven dungeon (refuses without an axe) | R |
+| brim3.ts | ordered obstacle route inside Brimhaven dungeon; default HOPS reach the dragons; giants/dogs: HOPS vine,vine,pipe,stone,stone with TX/TZ | HOPS (JSON), TX, TZ |
+| getaxe.ts / laws.ts / ardydep.ts | Ardougne bank rune axe; Varrock GE laws + bank coins/staff; Ardougne bank staff + sharks | |
+| tomonk.ts | Falador tele, Port Sarim boat, Karamja monkeys (2895,3082) | |
+| cock1.ts / eqmirror.ts / tocock.ts / tobasil2.ts | mirror shield from Turael; equip it; walk to cockatrice / basilisks in the Fremennik cave (after tofrem STAGE=walk,down) | |
 | watchdog.sh | prints DOWN/STALL lines; run under a monitor | |
 | lib_crest.ts | helpers: legs, tele (component ids), shop, say (dialog), cnt, inv | |
 

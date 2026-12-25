@@ -168,7 +168,7 @@ export function missingTargets(run: Run): string[] {
 /** Feed of recorded run events (derived from game messages or the recorder itself, never player chat).
  * Level-ups are collapsed (every 5th level, or the latest per skill); duplicates (same skill+level, or same
  * item event) are dropped. */
-export type FeedKind = 'item' | 'lost' | 'regained' | 'death' | 'quest' | 'level' | 'milestone' | 'label' | 'segment';
+export type FeedKind = 'item' | 'lost' | 'regained' | 'death' | 'quest' | 'level' | 'milestone' | 'label' | 'autologout' | 'segment';
 export type FeedItem = { ticks: number | null; mark: string; text: string; wall: string; kind: FeedKind };
 export function eventFeed(run: Run, limit = 50): FeedItem[] {
   const out: FeedItem[] = [];
@@ -189,7 +189,7 @@ export function eventFeed(run: Run, limit = 50): FeedItem[] {
       case 'item_lost': text = `LOST ${String(e.item).replace(/_/g, ' ')} (${e.style})`; kind = 'lost'; key = `lost:${e.style}:${e.item}:${e.seg}:${e.tick}`; break;
       case 'item_regained': text = `regained ${String(e.item).replace(/_/g, ' ')} (${e.style})`; kind = 'regained'; key = `reg:${e.style}:${e.item}:${e.seg}:${e.tick}`; break;
       case 'milestone': text = `MILESTONE ${e.id}`; kind = 'milestone'; key = `ms:${e.id}`; break;
-      case 'label': text = `label: ${e.text}`; kind = 'label'; key = `label:${e.seg}:${e.tick}:${e.text}`; break;
+      case 'label': if (/^auto-logout/i.test(String(e.text))) { text = String(e.text); kind = 'autologout'; } else { text = `label: ${e.text}`; kind = 'label'; } key = `label:${e.seg}:${e.tick}:${e.text}`; break;
       case 'seg_start': text = `relog (segment ${e.seg})`; kind = 'segment'; key = `seg:${e.seg}`; break;
       default: return;
     }
@@ -293,4 +293,20 @@ export function activityNow(prev: Record<string, number> | null | undefined, cur
 export function latestSnapshotActivity(run: Run): Record<string, number> | null {
   for (let i = run.evs.length - 1; i >= 0; i--) if (run.evs[i].type === 'snapshot' && run.evs[i].activity) return run.evs[i].activity;
   return null;
+}
+
+/** Latest label event (e.g. "auto-logout (idle 12m)" from autologout.ts). */
+export function latestLabel(run: Run): string | null {
+  for (let i = run.evs.length - 1; i >= 0; i--) if (run.evs[i].type === 'label') return String(run.evs[i].text ?? '');
+  return null;
+}
+/** Unattended ticks (charged while no controller was attached; recorder v3+). `partial` = counting began mid-run:
+ * some snapshots predate the field. */
+export function unattended(run: Run, live: any): { ticks: number; partial: boolean } | null {
+  const snaps = run.evs.filter(e => e.type === 'snapshot');
+  const last = [...snaps].reverse().find(e => typeof e.unattended === 'number');
+  const ticks = typeof live?.unattendedTicks === 'number' ? live.unattendedTicks : last?.unattended;
+  if (typeof ticks !== 'number') return null;
+  const firstWith = snaps.findIndex(e => typeof e.unattended === 'number');
+  return { ticks, partial: firstWith !== 0 && snaps.length > 0 };
 }

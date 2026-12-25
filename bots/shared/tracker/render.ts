@@ -12,6 +12,7 @@ export type CheckEntry = { name: string; hold: Hold; shared: string[] };
 export type Status = {
   hp: [number, number] | null; inCombat: boolean; prayer: number | null; food: number | null; free: number | null;
   coins: number | null; bank: number | null; area: string; script: string | null; activity: string | null; idleSec: number | null;
+  loggedOutAuto: boolean; autologout: boolean | null;
 };
 export type View = {
   title: string; kind: string; cmpLabel: string | null; hasCmp: boolean;
@@ -19,6 +20,7 @@ export type View = {
   items: ItemLine[]; checklist: { style: string; entries: CheckEntry[] }[];
   itemMode: boolean; scroll: number;
   now: { ticks: number | null; est: boolean; state: 'running' | 'paused' | 'stale' | 'nodata'; note: string };
+  unattended: { ticks: number; partial: boolean } | null;
   bestPossible: number | null; bestRemaining: number | null; projected: number | null; cmpTotal: Time | null;
   official: { ticks: number } | null;
   next: { since: number | null; lastName: string | null; targets: GateProgress[] };
@@ -181,6 +183,16 @@ function checklistBlock(v: View, W: number, p: P): string[] {
   return out;
 }
 
+function unattendedLine(v: View, W: number, p: P): string[] {
+  const u = v.unattended; if (!u || v.now.ticks == null) return [];
+  const { c } = p;
+  const ua = `unattended ${dur(u.ticks)}`;
+  const a = `official ${clock(v.now.ticks)} · ${u.ticks > 0 ? c.yellow(ua) : ua}`;
+  const b = c.dim(`${u.partial ? '(since recorder v3) · ' : ''}adjusted ${clock(v.now.ticks - u.ticks)}`);
+  const one = `${a} ${b}`;
+  return visLen(one) <= W - 2 ? [center(one, W)] : [center(a, W), center(b, W)];
+}
+
 function timerBlock(v: View, W: number, big: boolean, p: P): string[] {
   const { c } = p;
   const t = clock(v.now.ticks, true);
@@ -192,10 +204,11 @@ function timerBlock(v: View, W: number, big: boolean, p: P): string[] {
     if (W >= gw + 2) {
       const lines = g.map((l, i) => center((i === 1 ? est : v.now.est ? '     ' : '') + col(l), W));
       if (note) lines.push(center(note, W));
+      lines.push(...unattendedLine(v, W, p));
       return lines;
     }
   }
-  return [center(est + col(t) + (note ? '  ' + note : ''), W)];
+  return [center(est + col(t) + (note ? '  ' + note : ''), W), ...unattendedLine(v, W, p)];
 }
 export const bigTimerFits = (v: View, W: number) => v.now.ticks != null && W >= visLen(bigText(clock(v.now.ticks, true))[0]) + 7;
 
@@ -243,7 +256,9 @@ function statusBlock(v: View, W: number, p: P): string[] {
   const food = s.food == null ? '?' : s.food === 0 ? c.red('0') : s.food < 5 ? c.yellow(String(s.food)) : c.green(String(s.food));
   const free = s.free == null ? '?' : s.free === 0 ? c.yellow('0') : String(s.free);
   const idle = (s.idleSec ?? 0) > 120 ? c.yellow(` idle ${Math.round((s.idleSec ?? 0) / 60)}m`) : '';
-  out.push(fit(` ${c.cyan(s.area)} · ${s.script ? s.script : c.yellow('no script')}${s.activity ? ' · ' + c.bold(s.activity) : ''}${idle}`, W));
+  const al = s.autologout == null ? '' : s.autologout ? c.green(' · autologout on') : c.dim(' · autologout off');
+  const what = s.loggedOutAuto ? c.yellow('logged out (auto)') : `${s.script ? s.script : c.yellow('no script')}${s.activity ? ' · ' + c.bold(s.activity) : ''}${idle}`;
+  out.push(fit(` ${c.cyan(s.area)} · ${what}${al}`, W));
   out.push(fit(` food ${food} · free ${free} · coins ${kfmt(s.coins)} + bank ${kfmt(s.bank)}`, W));
   if (v.recent.length) out.push(fit(c.dim(` game: ${v.recent[v.recent.length - 1]}`), W));
   return out;
@@ -266,7 +281,7 @@ function feedBlock(v: View, W: number, n: number, p: P): string[] {
   const items = v.feed.slice(-(n - 1)).reverse().map(e => {
     const t = c.dim((e.mark + clock(e.ticks)).padStart(11));
     const txt = e.kind === 'item' ? p.gold(e.text) : e.kind === 'death' || e.kind === 'lost' ? c.red(e.text) : e.kind === 'milestone' ? p.gold(c.bold(e.text))
-      : e.kind === 'quest' ? c.cyan(e.text) : e.kind === 'regained' ? c.green(e.text) : e.kind === 'segment' ? c.dim(e.text) : e.text;
+      : e.kind === 'autologout' ? c.yellow(c.bold(e.text)) : e.kind === 'quest' ? c.cyan(e.text) : e.kind === 'regained' ? c.green(e.text) : e.kind === 'segment' ? c.dim(e.text) : e.text;
     return fit(` ${t}  ${txt}`, W);
   });
   return [head, ...items];
@@ -338,7 +353,7 @@ export function renderView(v: View, width: number, height: number, color: boolea
   const nStatusReq = Math.min(2, statusAll.length);
   const hasGame = v.recent.length > 0 && !!v.status;
   // head, rule, splits, rule, timer(1), extras, next line 1, rule, status (2 required), rule, footer
-  const required = head.length + 1 + splits.length + 1 + 1 + extras.length + 1 + 1 + nStatusReq + 1 + 1;
+  const required = head.length + 1 + splits.length + 1 + timerBlock(v, W, false, p).length + extras.length + 1 + 1 + nStatusReq + 1 + 1;
   let budget = once ? 1e9 : height - required;
   const take = (n: number) => { if (n <= budget) { budget -= n; return true; } return false; };
   const bigN = timerBlock(v, W, true, p).length - 1;

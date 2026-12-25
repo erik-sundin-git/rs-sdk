@@ -54,8 +54,11 @@ Status: proven (scripts are quest-specific, in `bots/CDN4GNThA/`, not generalize
 | 4.3 | Easy tasks | | | bears (Ardougne N 2700,3337), lesser demons (Karamja volcano), dwarves (Dwarven mine), bats (Taverley dungeon giant bats 2914,9832), rats | 10-20 each | none | proven |
 | 4.4 | Hard tasks: reset or gear first | | | Turael reassigns a non-Turael task; tasks also on Turael's list (Kalphite) can't be reset | | spectres 18 sharks/kill (magic dmg), hellhounds 17/3 (need dusty key: jailer -> Velrak), crawlers poison, trolls = packs | **failed in adamant** |
 | 4.5 | Kalphite lair | | rope (Ned, Draynor 15gp; Arhein often out; GE ask 70k), Shantay pass, toll | `kit/tokal.ts` | 12 travel | workers only (`NPC='^kalphite worker$' LEASH=12`); soldiers drain food | partial |
-| 4.6 | Nechryael (Slayer 80) | **Rune boots** | Slayer 80, Slayer Tower | n/a | n/a | n/a | not reached |
-| 4.7 | Abyssal demons (Slayer 85) | **Abyssal whip** | Slayer 85 | n/a | n/a | n/a | not reached |
+| 4.6 | Good tasks found after the gear-up | | rune armour + Dragonfire/mirror shield | cockatrice (mirror shield, Fremennik cave 2792,10034, ~30 kills/8 min, 0 food), basilisks (2741,10010, ~16/run, 0-1 food), monkeys (Karamja), lesser demons (volcano, contested: 5/8 min -> reset) | | Slayer 79 -> 85 in ~4 h of play | proven |
+| 4.7 | Brimhaven dungeon | fire giants / wild dogs / bronze dragons | 875 gp, an axe (vines), Agility 34 (pipe) | `kit/brim1.ts` STAGE=ardy, `kit/brim2.ts`, `kit/brim3.ts` HOPS | 10 travel | route: vine 2690,9564 -> vine 2683,9569 -> pipe 2655,9571 -> stones 2649,9561 + 2647,9558 -> (giants 2656,9480 / dogs 2656,9504) -> vine 2673,9499 -> log 2683,9506 -> pipe 2698,9498 -> bronze dragons 2731,9486; bronze dragons 0 kills/6 sharks in rune (reset); fire giants 4 kills/5 sharks (reset) | proven route |
+| 4.8 | Turael resets | | | bronze dragons, fire giants, lesser demons, hellhounds all reset well; Kalphite and cave crawlers are also Turael tasks (cannot reset) | ~10 per reset incl. the easy Turael task | | proven |
+| 4.9 | Nechryael (Slayer 80) | **Rune boots** (1/116, `nechryael.rs2`) | Slayer 80, Slayer Tower top floor 3435-3445,3560-3572 L2 | n/a | n/a | n/a | next |
+| 4.10 | Abyssal demons (Slayer 85) | **Abyssal whip** (1/512, `abyssal_demon.rs2`) | Slayer 85, tower top floor 3412-3426,3558-3573 L2 | n/a | n/a | buy a Dragon longsword (Jakut, Zanaris, 100k) first: kill speed dominates | next |
 
 ## Still open after run 1 (Slayer 78)
 Dragon chainbody (Kalphite Queen), Dragon platelegs (metal dragons), Cape of legends, Unholy book pages (clues), all ranged

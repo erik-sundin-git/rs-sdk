@@ -10,7 +10,7 @@ await runScript(async ({ bot, sdk }) => {
     if (!h.cnt(/dramen staff/i)) {
       if (Math.hypot(h.p().worldX - 2655, h.p().worldZ - 3290) < 60) await h.legs([[2670, 3310], [2655, 3290], [2654, 3285]]); else { await h.tele(1167, 'lumbridge'); console.log('draynor', (await bot.walkTo(3093, 3244, 2, { timeout: 90000 })).message); }
       await T(bot.openBank(), 30000);
-      for (const it of sdk.getInventory().filter((i: any) => /^staff of fire$|bones|hide|^bear fur|^raw bear/i.test(i.name))) await T(bot.depositItem(it, -1));
+      for (const it of sdk.getInventory().filter((i: any) => /^staff of fire$|bones|hide|^bear fur|^raw bear|^dragonfire shield$|^rope$|disclaimer/i.test(i.name))) await T(bot.depositItem(it, -1));
       console.log('wd', (await T(bot.withdrawItem(/dramen staff/i, 1))).message?.slice(0, 30), (await T(bot.withdrawItem(/^earth rune$/i, 20))).message?.slice(0, 30));
       await sdk.sendCloseModal(); await sdk.waitForTicks(2);
     }

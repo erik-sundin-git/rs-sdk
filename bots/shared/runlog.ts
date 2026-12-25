@@ -25,7 +25,7 @@ const SKILLS = ['Attack', 'Defence', 'Strength', 'Hitpoints', 'Ranged', 'Prayer'
 
 const metaPath = join(runDir, 'meta.json'), evPath = join(runDir, 'events.jsonl'), stPath = join(runDir, 'state.json');
 if (!existsSync(metaPath)) writeFileSync(metaPath, JSON.stringify({ runId: `${bot}-${opt('--run') ?? 'run'}`, bot, category: process.env.CATEGORY ?? 'bis', tickMs: TICK_MS, startCharged: Number(process.env.START_CHARGED ?? 0), recorderStarted: new Date().toISOString(), notes: process.env.NOTES ?? '' }, null, 2));
-type St = { seg: number; segStartTick: number; segStartWall: number; lastTick: number; lastWall: number; seen: string[]; owned: string[]; bisDone: string[]; levels: Record<string, number>; bank: { id: number; name: string; count?: number }[]; lastSnap: number; onlineMs: number; bankWall?: number; lastXp?: number; lastXpWall?: number; activity?: Record<string, number>; goneSince?: Record<string, number>; lost?: string[]; xpBy?: Record<string, number>; lastPos?: number[] };
+type St = { seg: number; segStartTick: number; segStartWall: number; lastTick: number; lastWall: number; seen: string[]; owned: string[]; bisDone: string[]; levels: Record<string, number>; bank: { id: number; name: string; count?: number }[]; lastSnap: number; onlineMs: number; bankWall?: number; lastXp?: number; lastXpWall?: number; activity?: Record<string, number>; goneSince?: Record<string, number>; lost?: string[]; unattended?: number; xpBy?: Record<string, number>; lastPos?: number[] };
 const st: St = existsSync(stPath) ? JSON.parse(readFileSync(stPath, 'utf-8')) : { seg: 0, segStartTick: -1, segStartWall: 0, lastTick: -1, lastWall: 0, seen: [], owned: [], bisDone: [], levels: {}, bank: [], lastSnap: 0, onlineMs: 0 };
 const save = () => writeFileSync(stPath, JSON.stringify(st));
 const ev = (type: string, tick: number | null, extra: Record<string, unknown> = {}) => { const e = { wall: new Date().toISOString(), seg: st.seg, tick, type, ...extra }; appendFileSync(evPath, JSON.stringify(e) + '\n'); console.log(JSON.stringify(e)); };
@@ -101,6 +101,8 @@ for (;;) {
         else if (s.dialog?.isOpen) cat = 'dialog';
         st.activity![cat] = (st.activity![cat] ?? 0) + dt;
       }
+      // Unattended: charged ticks while no controller is attached (agent paused, usage limit, between scripts).
+      if (sameSeg && tickDelta > 0 && tickDelta < 200 && Array.isArray(status?.controllers) && status.controllers.length === 0) st.unattended = (st.unattended ?? 0) + tickDelta;
       st.activity ??= {}; st.xpBy = xpBy; st.lastPos = pos;
     }
     // Game messages (type 0) from /chat (500 deep) plus state.gameMessages; dedupe by tick|text.
@@ -146,7 +148,7 @@ for (;;) {
     const inv = (s.inventory ?? []).filter((i: any) => i?.name);
     const sum = (arr: any[], re: RegExp) => arr.filter((i: any) => re.test(i.name)).reduce((a: number, i: any) => a + (i.count ?? 1), 0);
     let script = '';
-    try { script = Bun.spawnSync(['pgrep', '-af', 'bun']).stdout.toString().split('\n').filter(l => /^\d+ bun /.test(l) && l.includes(bot) && !/runlog|playtime|cli\.ts|tracker|runreport|chat\.ts/.test(l)).map(l => l.replace(/^\d+ bun /, '')).filter((x, i, arr) => arr.indexOf(x) === i).join(' ; '); } catch {}
+    try { script = Bun.spawnSync(['pgrep', '-af', 'bun']).stdout.toString().split('\n').filter(l => /^\d+ bun /.test(l) && l.includes(bot) && !/runlog|playtime|cli\.ts|tracker|runreport|chat\.ts|autologout/.test(l)).map(l => l.replace(/^\d+ bun /, '')).filter((x, i, arr) => arr.indexOf(x) === i).join(' ; '); } catch {}
     const missing: string[] = [];
     for (const [style, targets] of Object.entries(BIS)) for (const t of targets) if (!st.owned.includes(`${style}:${t.item}`)) missing.push(`${style}:${t.item}`);
     const p = s.player ?? {};
@@ -160,14 +162,14 @@ for (;;) {
       inv: { free: 28 - inv.length, coins: sum(inv, /^coins$/i), food: sum(inv, FOOD), items: inv.map((i: any) => (i.count ?? 1) > 1 ? `${i.name} x${i.count}` : i.name) },
       bank: { seenAt: st.bankWall ? new Date(st.bankWall).toISOString() : null, coins: sum(st.bank, /^coins$/i), food: sum(st.bank, FOOD),
               items: st.bank.map(i => (i.count ?? 1) > 1 ? `${i.name} x${i.count}` : i.name) },
-      activityTicks: st.activity ?? {}, levels: lv, bis: { owned: st.owned, held, lost: st.lost ?? [], missing, missingNow: [...missing, ...(st.lost ?? [])], done: st.bisDone },
+      activityTicks: st.activity ?? {}, unattendedTicks: st.unattended ?? 0, levels: lv, bis: { owned: st.owned, held, lost: st.lost ?? [], missing, missingNow: [...missing, ...(st.lost ?? [])], done: st.bisDone },
       recentMessages: (s.gameMessages ?? []).filter((m: any) => m?.type === 0 && !m.sender).slice(-8).map((m: any) => ({ type: m.type, text: m.text, sender: m.sender ?? '', tick: m.tick })),
     }, null, 1)); } catch (e) { console.error('live.json failed:', e); }
 
     if (now - st.lastSnap >= SNAP_MS) {
       const coins = (s.inventory ?? []).filter((i: any) => /^coins$/i.test(i?.name)).reduce((a: number, i: any) => a + i.count, 0);
       const total = Object.values(lv).reduce((a, b) => a + b, 0);
-      ev('snapshot', tick, { total, levels: lv, xp: Object.fromEntries((s.skills ?? []).map((k: any) => [k.name, k.experience])), coins, bankCoins: st.bank.filter(i => /^coins$/i.test(i.name)).reduce((a, i) => a + (i.count ?? 0), 0), pos: [s.player?.worldX, s.player?.worldZ, s.player?.level], ownedBis: st.owned.length, onlineMs: st.onlineMs, activity: st.activity ?? {} });
+      ev('snapshot', tick, { total, levels: lv, xp: Object.fromEntries((s.skills ?? []).map((k: any) => [k.name, k.experience])), coins, bankCoins: st.bank.filter(i => /^coins$/i.test(i.name)).reduce((a, i) => a + (i.count ?? 0), 0), pos: [s.player?.worldX, s.player?.worldZ, s.player?.level], ownedBis: st.owned.length, onlineMs: st.onlineMs, activity: st.activity ?? {}, unattended: st.unattended ?? 0 });
       st.lastSnap = now;
     }
     save();
